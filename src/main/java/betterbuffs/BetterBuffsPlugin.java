@@ -1,0 +1,441 @@
+package betterbuffs;
+
+import com.google.inject.Provides;
+import java.awt.Color;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.inject.Inject;
+import net.runelite.api.Client;
+import net.runelite.api.Menu;
+import net.runelite.api.MenuAction;
+import net.runelite.api.MenuEntry;
+import net.runelite.api.events.BeforeRender;
+import net.runelite.api.events.MenuOpened;
+import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.eventbus.Subscribe;
+import net.runelite.client.events.ConfigChanged;
+import net.runelite.client.events.InfoBoxMenuClicked;
+import net.runelite.client.events.ProfileChanged;
+import net.runelite.client.plugins.Plugin;
+import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.overlay.Overlay;
+import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.ui.overlay.OverlayMenuEntry;
+import net.runelite.client.ui.overlay.infobox.InfoBox;
+import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
+import net.runelite.client.ui.overlay.infobox.InfoBoxOverlay;
+import net.runelite.client.ui.overlay.infobox.LoopTimer;
+import net.runelite.client.ui.overlay.infobox.Timer;
+import net.runelite.client.ui.overlay.tooltip.Tooltip;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+import net.runelite.client.util.Text;
+
+@PluginDescriptor(
+	name = "Better Buffs",
+	description = "Draws RuneLite's buff boxes its own way: groups, growth in any direction, sorting, looks and warnings",
+	tags = {"infobox", "buffs", "timers", "overlay", "boosts"}
+)
+public class BetterBuffsPlugin extends Plugin
+{
+	private static final String MENU_TARGET = "<col=aaffff>Better Buffs</col>";
+
+	/** KeyCode.KC_SHIFT, which RuneLite leaves out of the API it ships. */
+	private static final int KC_SHIFT = 81;
+
+	@Inject
+	private Client client;
+	@Inject
+	private BetterBuffsConfig config;
+	@Inject
+	private OverlayManager overlayManager;
+	@Inject
+	private InfoBoxManager infoBoxManager;
+	@Inject
+	private TooltipManager tooltipManager;
+	@Inject
+	private EventBus eventBus;
+
+	final Painter painter = new Painter();
+	private final List<GroupOverlay> overlays = new ArrayList<>();
+	/** RuneLite's own boxes, put aside while this plugin is on. */
+	private final List<Overlay> originals = new ArrayList<>();
+	/** The longest time seen for boxes that only give their time as text. */
+	private final Map<Object, long[]> seen = new WeakHashMap<>();
+
+	private volatile GroupSettings[] groups;
+	private volatile List<String> hidden;
+	private volatile Look look;
+	private volatile List<List<Buff>> frame;
+
+	@Provides
+	BetterBuffsConfig provideConfig(ConfigManager manager)
+	{
+		return manager.getConfig(BetterBuffsConfig.class);
+	}
+
+	@Override
+	protected void startUp()
+	{
+		frame = null;
+		readConfig();
+		Rectangle old = takeOriginals();
+		for (int n = 1; n <= BetterBuffsConfig.GROUPS; n++)
+		{
+			GroupOverlay o = new GroupOverlay(this, n);
+			overlayManager.add(o);
+			if (o.getPreferredLocation() == null)
+			{
+				// First time: start at the bottom left of where RuneLite's boxes were
+				int size = group(n).size;
+				Point p = old == null ? new Point(100, 300) : new Point(old.x, old.y + old.height - size);
+				o.setPreferredLocation(new Point(Math.max(0, p.x - (n - 1) * (size + 10)), Math.max(0, p.y)));
+				overlayManager.saveOverlay(o);
+			}
+			overlays.add(o);
+		}
+	}
+
+	@Override
+	protected void shutDown()
+	{
+		overlays.forEach(overlayManager::remove);
+		overlays.clear();
+		synchronized (originals)
+		{
+			originals.forEach(overlayManager::add);
+			originals.clear();
+		}
+		seen.clear();
+		frame = null;
+	}
+
+	/** Takes RuneLite's boxes off the screen. They keep their contents and come back in shutDown. */
+	private Rectangle takeOriginals()
+	{
+		synchronized (originals)
+		{
+			Rectangle[] biggest = {null};
+			overlayManager.removeIf(o ->
+			{
+				if (!(o instanceof InfoBoxOverlay))
+				{
+					return false;
+				}
+				if (!originals.contains(o))
+				{
+					originals.add(o);
+				}
+				Rectangle b = o.getBounds();
+				if (!b.isEmpty() && (biggest[0] == null || b.width * b.height > biggest[0].width * biggest[0].height))
+				{
+					biggest[0] = new Rectangle(b);
+				}
+				return true;
+			});
+			return biggest[0];
+		}
+	}
+
+	private void readConfig()
+	{
+		GroupSettings[] g = new GroupSettings[BetterBuffsConfig.GROUPS];
+		for (int n = 1; n <= g.length; n++)
+		{
+			g[n - 1] = GroupConfig.read(config, n);
+		}
+		Look k = new Look();
+		k.background = config.background();
+		k.border = config.border();
+		k.borderWidth = config.borderWidth();
+		k.radius = config.radius();
+		k.iconScale = config.iconScale();
+		k.otherIconScale = config.otherIconScale();
+		k.iconOpacity = config.iconOpacity();
+		k.font = config.font().getFont();
+		k.textPlace = config.textPlace();
+		k.outline = config.outline();
+		k.ownTextColor = config.ownTextColor();
+		k.textColor = config.textColor();
+		k.timeFormat = config.timeFormat();
+		k.tenths = config.tenths();
+		k.progress = config.progress();
+		k.progressColor = config.progressColor();
+		k.progressFills = config.progressFills();
+		k.warnSeconds = config.warnSeconds();
+		k.warnColor = config.warnColor();
+		k.warnText = config.warnText();
+		k.warnBorder = config.warnBorder();
+		k.warnBackground = config.warnBackground();
+		k.flash = config.flash();
+		k.flashMillis = Math.max(100, config.flashMillis());
+		hidden = Text.fromCSV(config.hidden());
+		look = k;
+		groups = g;
+	}
+
+	GroupSettings group(int n)
+	{
+		return groups[n - 1];
+	}
+
+	Look look()
+	{
+		return look;
+	}
+
+	List<Buff> buffs(int n)
+	{
+		List<List<Buff>> f = frame;
+		return f == null ? new ArrayList<>() : f.get(n - 1);
+	}
+
+	@Subscribe
+	public void onConfigChanged(ConfigChanged e)
+	{
+		if (BetterBuffsConfig.GROUP.equals(e.getGroup()))
+		{
+			readConfig();
+		}
+	}
+
+	@Subscribe
+	public void onProfileChanged(ProfileChanged e)
+	{
+		readConfig();
+	}
+
+	/** Collects the buffs once per frame, before the overlays draw them. */
+	@Subscribe
+	public void onBeforeRender(BeforeRender e)
+	{
+		// RuneLite makes a new overlay when a plugin's boxes get a layer of their own
+		if (overlayManager.anyMatch(o -> o instanceof InfoBoxOverlay))
+		{
+			takeOriginals();
+		}
+
+		GroupSettings[] gs = groups;
+		List<List<Buff>> raw = new ArrayList<>();
+		for (GroupSettings ignored : gs)
+		{
+			raw.add(new ArrayList<>());
+		}
+		if (config.preview())
+		{
+			for (GroupSettings g : gs)
+			{
+				raw.get(g.number - 1).addAll(Samples.make(System.currentTimeMillis()));
+			}
+		}
+		else
+		{
+			for (InfoBox box : infoBoxManager.getInfoBoxes())
+			{
+				Buff b = read(box);
+				if (b != null && Sorter.find(hidden, b.name) < 0)
+				{
+					raw.get(Sorter.groupOf(b.name, gs) - 1).add(b);
+				}
+			}
+		}
+		List<List<Buff>> done = new ArrayList<>();
+		for (GroupSettings g : gs)
+		{
+			done.add(Sorter.arrange(raw.get(g.number - 1), g));
+		}
+		frame = done;
+
+		if (config.tooltips() && !client.isMenuOpen())
+		{
+			Buff b = hovered();
+			if (b != null && b.source instanceof InfoBox)
+			{
+				String tip = ((InfoBox) b.source).getTooltip();
+				tooltipManager.add(new Tooltip((tip == null || tip.isEmpty() ? "" : tip + "</br>") + "<col=808080>" + b.name + "</col>"));
+			}
+		}
+	}
+
+	private Buff read(InfoBox box)
+	{
+		if (!box.render())
+		{
+			return null;
+		}
+		Buff b = new Buff();
+		b.source = box;
+		b.name = box.getName();
+		b.text = box.getText();
+		b.textColor = box.getTextColor();
+		b.image = box.getImage();
+		if (box instanceof Timer)
+		{
+			Timer t = (Timer) box;
+			b.left = Math.max(0, Duration.between(Instant.now(), t.getEndTime()).toMillis());
+			b.total = t.getDuration().toMillis();
+		}
+		else if (!(box instanceof LoopTimer)) // those start over, so they never run out
+		{
+			b.left = Times.parse(b.text);
+			if (b.left >= 0)
+			{
+				long[] s = seen.computeIfAbsent(box, x -> new long[]{b.left, b.left});
+				if (b.left > s[1])
+				{
+					s[0] = b.left; // renewed
+				}
+				s[1] = b.left;
+				b.total = s[0];
+			}
+		}
+		return b;
+	}
+
+	private Buff hovered()
+	{
+		net.runelite.api.Point m = client.getMouseCanvasPosition();
+		if (m == null)
+		{
+			return null;
+		}
+		for (GroupOverlay o : overlays)
+		{
+			Buff b = o.at(m.getX(), m.getY());
+			if (b != null)
+			{
+				return b;
+			}
+		}
+		return null;
+	}
+
+	@Subscribe
+	public void onMenuOpened(MenuOpened e)
+	{
+		if (!client.isKeyPressed(KC_SHIFT) || config.preview())
+		{
+			return;
+		}
+		Buff b = hovered();
+		if (b == null || !(b.source instanceof InfoBox))
+		{
+			return;
+		}
+		InfoBox box = (InfoBox) b.source;
+		Menu menu = client.getMenu();
+		add(menu, "Hide this buff", () -> config.hidden(append(config.hidden(), b.name)));
+		int now = Sorter.groupOf(b.name, groups);
+		for (int n = BetterBuffsConfig.GROUPS; n >= 1; n--)
+		{
+			int to = n;
+			if (n != now && group(n).enabled)
+			{
+				add(menu, "Move to group " + n, () -> move(b.name, to));
+			}
+		}
+		// What the buff's own plugin offers. RuneLite's Detach, Flip and Delete only apply to its own boxes.
+		for (OverlayMenuEntry entry : box.getMenuEntries())
+		{
+			String option = entry.getOption();
+			if (!"Detach".equals(option) && !"Flip".equals(option) && !"Delete".equals(option))
+			{
+				menu.createMenuEntry(-1)
+					.setOption(option)
+					.setTarget(entry.getTarget())
+					.setType(MenuAction.RUNELITE)
+					.onClick(x -> eventBus.post(new InfoBoxMenuClicked(entry, box)));
+			}
+		}
+	}
+
+	private static MenuEntry add(Menu menu, String option, Runnable run)
+	{
+		return menu.createMenuEntry(-1)
+			.setOption(option)
+			.setTarget(MENU_TARGET)
+			.setType(MenuAction.RUNELITE)
+			.onClick(x -> run.run());
+	}
+
+	private void move(String name, int to)
+	{
+		for (int n = 1; n <= BetterBuffsConfig.GROUPS; n++)
+		{
+			List<String> list = new ArrayList<>(group(n).buffs);
+			boolean changed = list.removeIf(s -> s.equalsIgnoreCase(name));
+			// Group 1 gets everything unlisted, but only a listing there beats another group's wildcard
+			if (n == to)
+			{
+				changed = list.add(name);
+			}
+			if (changed)
+			{
+				GroupConfig.setBuffs(config, n, Text.toCSV(list));
+			}
+		}
+	}
+
+	private static String append(String csv, String name)
+	{
+		List<String> list = new ArrayList<>(Text.fromCSV(csv));
+		list.add(name);
+		return Text.toCSV(list);
+	}
+
+	/** Stand-ins for the preview. */
+	static final class Samples
+	{
+		private static final Color[] COLORS = {
+			new Color(0xC0392B), new Color(0x27AE60), new Color(0x2980B9), new Color(0x8E44AD), new Color(0xD4AC0D)};
+		private static final BufferedImage[] ICONS = new BufferedImage[COLORS.length];
+
+		static List<Buff> make(long now)
+		{
+			List<Buff> out = new ArrayList<>();
+			for (int i = 0; i < 5; i++)
+			{
+				if (ICONS[i] == null)
+				{
+					ICONS[i] = icon(COLORS[i]);
+				}
+				Buff b = new Buff();
+				b.name = "Sample " + (i + 1);
+				b.image = ICONS[i];
+				b.textColor = Color.WHITE;
+				if (i == 0)
+				{
+					b.text = "118";
+					b.textColor = Color.GREEN;
+				}
+				else
+				{
+					b.total = i * 20_000L;
+					b.left = b.total - now % b.total;
+					b.text = Times.format(b.left, TimeFormat.CLOCK, false, null);
+				}
+				out.add(b);
+			}
+			return out;
+		}
+
+		private static BufferedImage icon(Color c)
+		{
+			BufferedImage im = new BufferedImage(24, 24, BufferedImage.TYPE_INT_ARGB);
+			java.awt.Graphics2D g = im.createGraphics();
+			g.setColor(c.darker());
+			g.fillOval(3, 3, 18, 18);
+			g.setColor(c);
+			g.fillOval(5, 5, 14, 14);
+			g.dispose();
+			return im;
+		}
+	}
+}
