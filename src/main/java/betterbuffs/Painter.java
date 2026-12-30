@@ -101,6 +101,12 @@ class Painter
 		g.setComposite(old);
 	}
 
+	/** For an image that has changed since it was last drawn. */
+	void forget(BufferedImage im)
+	{
+		scaled.remove(im);
+	}
+
 	/** The game draws every item on a 36 x 32 picture. */
 	static boolean isItem(BufferedImage im)
 	{

@@ -39,7 +39,7 @@ R = lambda a, b: f"\t@Range(min = {a}, max = {b})\n"
 A = "\t@Alpha\n"
 U = lambda u: f"\t@Units(Units.{u})\n"
 
-item("boolean", "preview", "Preview", "Fill every group with sample buffs while you set things up", "false")
+item("boolean", "preview", "Preview", "Show the buffs each group lists, without needing them. A ? is a name it doesn't know", "false")
 item("boolean", "tooltips", "Tooltips", "Show what a buff is when you point at it", "true")
 item("boolean", "names", "Names in tooltips", "Also show the name to use in the lists below", "false")
 item("String", "hidden", "Hidden buffs", "Buffs to leave out, separated by commas. * matches anything. Shift-right-click a buff to add it", '""')

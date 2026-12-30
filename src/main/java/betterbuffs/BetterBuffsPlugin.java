@@ -8,11 +8,13 @@ import java.awt.image.BufferedImage;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.inject.Inject;
 import net.runelite.api.Client;
+import net.runelite.api.KeyCode;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
 import net.runelite.api.MenuEntry;
@@ -24,6 +26,9 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.InfoBoxMenuClicked;
 import net.runelite.client.events.ProfileChanged;
+import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SkillIconManager;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.Overlay;
@@ -36,6 +41,7 @@ import net.runelite.client.ui.overlay.infobox.LoopTimer;
 import net.runelite.client.ui.overlay.infobox.Timer;
 import net.runelite.client.ui.overlay.tooltip.Tooltip;
 import net.runelite.client.ui.overlay.tooltip.TooltipManager;
+import net.runelite.client.util.AsyncBufferedImage;
 import net.runelite.client.util.Text;
 
 @PluginDescriptor(
@@ -46,9 +52,6 @@ import net.runelite.client.util.Text;
 public class BetterBuffsPlugin extends Plugin
 {
 	private static final String MENU_TARGET = "<col=aaffff>Better Buffs</col>";
-
-	/** KeyCode.KC_SHIFT, which RuneLite leaves out of the API it ships. */
-	private static final int KC_SHIFT = 81;
 
 	@Inject
 	private Client client;
@@ -62,6 +65,12 @@ public class BetterBuffsPlugin extends Plugin
 	private TooltipManager tooltipManager;
 	@Inject
 	private EventBus eventBus;
+	@Inject
+	private ItemManager itemManager;
+	@Inject
+	private SkillIconManager skillIcons;
+	@Inject
+	private SpriteManager spriteManager;
 
 	final Painter painter = new Painter();
 	private final List<GroupOverlay> overlays = new ArrayList<>();
@@ -70,6 +79,10 @@ public class BetterBuffsPlugin extends Plugin
 	/** The longest time seen for boxes that only give their time as text. */
 	private final Map<Object, long[]> seen = new WeakHashMap<>();
 
+	/** Icons for the preview, by buff name. */
+	private final Map<String, BufferedImage> icons = new HashMap<>();
+
+	private volatile List<List<KnownBuff>> preview;
 	private volatile GroupSettings[] groups;
 	private volatile List<String> hidden;
 	private volatile Look look;
@@ -114,6 +127,7 @@ public class BetterBuffsPlugin extends Plugin
 			originals.clear();
 		}
 		seen.clear();
+		icons.clear();
 		frame = null;
 	}
 
@@ -178,6 +192,7 @@ public class BetterBuffsPlugin extends Plugin
 		k.flashMillis = Math.max(100, config.flashMillis());
 		hidden = Text.fromCSV(config.hidden());
 		look = k;
+		preview = Preview.pick(g, hidden);
 		groups = g;
 	}
 
@@ -232,7 +247,10 @@ public class BetterBuffsPlugin extends Plugin
 		{
 			for (GroupSettings g : gs)
 			{
-				raw.get(g.number - 1).addAll(Samples.make(System.currentTimeMillis()));
+				List<KnownBuff> picked = preview.get(g.number - 1);
+				raw.get(g.number - 1).addAll(picked.isEmpty()
+					? Samples.make(System.currentTimeMillis())
+					: previewBuffs(picked, System.currentTimeMillis()));
 			}
 		}
 		else
@@ -256,7 +274,11 @@ public class BetterBuffsPlugin extends Plugin
 		if (config.tooltips() && !client.isMenuOpen())
 		{
 			Buff b = hovered();
-			if (b != null && b.source instanceof InfoBox)
+			if (b != null && b.source instanceof KnownBuff)
+			{
+				tooltipManager.add(new Tooltip(tooltip(((KnownBuff) b.source).description, b.name, true)));
+			}
+			else if (b != null && b.source instanceof InfoBox)
 			{
 				String tip = tooltip(((InfoBox) b.source).getTooltip(), b.name, config.names());
 				if (!tip.isEmpty())
@@ -265,6 +287,64 @@ public class BetterBuffsPlugin extends Plugin
 				}
 			}
 		}
+	}
+
+	private List<Buff> previewBuffs(List<KnownBuff> picked, long now)
+	{
+		List<Buff> out = new ArrayList<>();
+		for (KnownBuff k : picked)
+		{
+			Buff b = new Buff();
+			b.source = k;
+			b.name = k.name;
+			b.image = icon(k);
+			b.textColor = Color.WHITE;
+			if (k.isBoost())
+			{
+				b.text = "118";
+				b.textColor = Color.GREEN;
+			}
+			else
+			{
+				// Different lengths, so that sorting and warnings show
+				b.total = 20_000L + Math.floorMod(k.name.hashCode(), 10) * 15_000L;
+				b.left = b.total - now % b.total;
+				b.text = Times.format(b.left, TimeFormat.CLOCK, false, null);
+			}
+			out.add(b);
+		}
+		return out;
+	}
+
+	/** Null until the game has loaded it. */
+	private BufferedImage icon(KnownBuff k)
+	{
+		if (icons.containsKey(k.name))
+		{
+			return icons.get(k.name);
+		}
+		BufferedImage im = null;
+		if (k.skill != null)
+		{
+			im = skillIcons.getSkillImage(k.skill);
+		}
+		else if (k.item >= 0)
+		{
+			AsyncBufferedImage item = itemManager.getImage(k.item);
+			// It's blank until then, and the painter keeps what it has scaled
+			item.onLoaded(() -> painter.forget(item));
+			im = item;
+		}
+		else if (k.sprite >= 0)
+		{
+			spriteManager.getSpriteAsync(k.sprite, 0, s -> icons.put(k.name, s));
+		}
+		else
+		{
+			im = Samples.questionMark();
+		}
+		icons.putIfAbsent(k.name, im);
+		return im;
 	}
 
 	static String tooltip(String tip, String name, boolean names)
@@ -333,7 +413,7 @@ public class BetterBuffsPlugin extends Plugin
 	@Subscribe
 	public void onMenuOpened(MenuOpened e)
 	{
-		if (!client.isKeyPressed(KC_SHIFT) || config.preview())
+		if (!client.isKeyPressed(KeyCode.KC_SHIFT) || config.preview())
 		{
 			return;
 		}
@@ -403,7 +483,7 @@ public class BetterBuffsPlugin extends Plugin
 		return Text.toCSV(list);
 	}
 
-	/** Stand-ins for the preview. */
+	/** Stand-ins for groups that list nothing. */
 	static final class Samples
 	{
 		private static final Color[] COLORS = {
@@ -437,6 +517,17 @@ public class BetterBuffsPlugin extends Plugin
 				out.add(b);
 			}
 			return out;
+		}
+
+		static BufferedImage questionMark()
+		{
+			BufferedImage im = new BufferedImage(20, 20, BufferedImage.TYPE_INT_ARGB);
+			java.awt.Graphics2D g = im.createGraphics();
+			g.setFont(net.runelite.client.ui.FontManager.getRunescapeBoldFont().deriveFont(24f));
+			g.setColor(new Color(0xFF6B6B));
+			g.drawString("?", (20 - g.getFontMetrics().stringWidth("?")) / 2, 18);
+			g.dispose();
+			return im;
 		}
 
 		private static BufferedImage icon(Color c)

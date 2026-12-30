@@ -67,6 +67,13 @@ public class Check
 		return b;
 	}
 
+	static String known(List<KnownBuff> l)
+	{
+		List<String> n = new ArrayList<>();
+		l.forEach(b -> n.add((b.isUnknown() ? "?" : "") + b.name));
+		return String.join(",", n);
+	}
+
 	static String names(List<Buff> l)
 	{
 		StringBuilder b = new StringBuilder();
@@ -122,6 +129,25 @@ public class Check
 		eq("name beats wildcard", Sorter.groupOf("BoostsPlugin_Special", gs), 3);
 		eq("a group that's off", Sorter.groupOf("off", gs), 1);
 		eq("everything else", Sorter.groupOf("OVERLOAD", gs), 1);
+
+		Map<String, Object> ps = new HashMap<>();
+		ps.put("g2Enabled", true);
+		ps.put("g2Buffs", "BoostsPlugin_StatChangeIndicator, SMELLING_SALTS, OVERLOAD, OVERLOAD_RAID, BLIGHTED_OVERLOAD,");
+		ps.put("g3Enabled", true);
+		ps.put("g3Buffs", "divine_*, SMELING_SALTS, nope*");
+		ps.put("g4Buffs", "STAMINA, OOPS");
+		BetterBuffsConfig pc = config(ps);
+		GroupSettings[] pg = new GroupSettings[4];
+		for (int i = 0; i < 4; i++)
+		{
+			pg[i] = GroupConfig.read(pc, i + 1);
+		}
+		List<List<KnownBuff>> pick = Preview.pick(pg, Arrays.asList("VENGEANCE", "DIVINE_MAGIC"));
+		eq("preview: usual ones", known(pick.get(0)), "Boost Strength,Boost Ranged,STAMINA,ANTIVENOM");
+		eq("preview: listed", known(pick.get(1)), "BoostsPlugin_StatChangeIndicator,OVERLOAD,OVERLOAD_RAID,SMELLING_SALTS,BLIGHTED_OVERLOAD");
+		eq("preview: wildcard", known(pick.get(2)), "DIVINE_SUPER_ATTACK,DIVINE_SUPER_STRENGTH,DIVINE_SUPER_DEFENCE,"
+			+ "DIVINE_SUPER_COMBAT,DIVINE_RANGING,DIVINE_BASTION,DIVINE_BATTLEMAGE,?SMELING_SALTS,?nope*");
+		eq("preview: group off", known(pick.get(3)), "");
 
 		eq("clock", Times.parse("1:05"), 65000L);
 		eq("hours", Times.parse("1:02:03"), 3723000L);

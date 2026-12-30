@@ -117,7 +117,14 @@ public class SelfTestPlugin extends Plugin
 			eq("third box is above the first", Optional.ofNullable(o.at(110, 275)).map(b -> b.name).orElse(null), "LONG");
 
 			configs.setConfiguration("betterbuffs", "preview", true);
-			eq("preview", frame(1).size(), 5);
+			eq("preview of group 1", frame(1).contains("Boost Strength"), true);
+			configs.setConfiguration("betterbuffs", "g2Enabled", true);
+			configs.setConfiguration("betterbuffs", "g2Buffs", "SMELLING_SALTS, Boost Ranged, STAMINA, OOPS");
+			eq("preview of group 2", new TreeSet<>(frame(2)), new TreeSet<>(Arrays.asList("SMELLING_SALTS", "Boost Ranged", "STAMINA", "OOPS")));
+			eq("icons that don't need the game", plugin.buffs(2).stream().filter(b -> b.image != null).count() >= 2, true);
+			eq("not in group 1 as well", frame(1).contains("STAMINA"), false);
+			overlay(2).render(new BufferedImage(200, 200, BufferedImage.TYPE_INT_ARGB).createGraphics());
+			configs.setConfiguration("betterbuffs", "g2Enabled", false);
 			configs.setConfiguration("betterbuffs", "preview", false);
 
 			plugins.setPluginEnabled(plugin, false);

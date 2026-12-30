@@ -10,7 +10,7 @@ public interface BetterBuffsConfig extends Config
 	String GROUP = "betterbuffs";
 	int GROUPS = 4;
 
-	@ConfigItem(keyName = "preview", name = "Preview", description = "Fill every group with sample buffs while you set things up", position = 1)
+	@ConfigItem(keyName = "preview", name = "Preview", description = "Show the buffs each group lists, without needing them. A ? is a name it doesn't know", position = 1)
 	default boolean preview()
 	{
 		return false;
