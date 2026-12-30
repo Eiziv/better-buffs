@@ -91,7 +91,20 @@ public class SelfTestPlugin extends Plugin
 			boxes.addInfoBox(timer("LONG", 90));
 			boxes.addInfoBox(timer("SHORT", 5));
 			boxes.addInfoBox(timer("MID", 40));
-			eq("RuneLite's boxes are put aside", !originalsAfterFrame(), true);
+			// Another plugin that hides RuneLite's boxes, if there is one, has to work next to this one
+			for (Plugin other : plugins.getPlugins())
+			{
+				if (other.getClass().getSimpleName().equals("HideInfoboxesPlugin"))
+				{
+					frame(1);
+					eq("the other plugin hides RuneLite's boxes", originals(), false);
+					eq("ours still shows them", frame(1).size(), 3);
+					plugins.setPluginEnabled(other, false);
+					plugins.stopPlugin(other);
+					eq("they come back when it's off", originals(), true);
+				}
+			}
+			eq("RuneLite's boxes are left alone", originalsAfterFrame(), true);
 			List<String> all = frame(1);
 			eq("all three shown", new TreeSet<>(all), new TreeSet<>(Arrays.asList("LONG", "SHORT", "MID")));
 
@@ -129,7 +142,7 @@ public class SelfTestPlugin extends Plugin
 
 			plugins.setPluginEnabled(plugin, false);
 			plugins.stopPlugin(plugin);
-			eq("RuneLite's boxes come back when it's off", originals(), true);
+			eq("RuneLite's boxes are still there", originals(), true);
 			eq("its own are gone", overlay(1), null);
 		}
 		catch (Throwable x)

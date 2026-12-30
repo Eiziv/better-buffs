@@ -17,6 +17,7 @@ final class GroupConfig
 		{
 			case 1:
 				g.enabled = true;
+				g.rest = c.rest();
 				g.buffs = Text.fromCSV(c.g1Buffs());
 				g.size = c.g1Size();
 				g.grow = c.g1Grow();
@@ -31,6 +32,7 @@ final class GroupConfig
 				break;
 			case 2:
 				g.enabled = c.g2Enabled();
+				g.rest = false;
 				g.buffs = Text.fromCSV(c.g2Buffs());
 				g.size = c.g2Size();
 				g.grow = c.g2Grow();
@@ -45,6 +47,7 @@ final class GroupConfig
 				break;
 			case 3:
 				g.enabled = c.g3Enabled();
+				g.rest = false;
 				g.buffs = Text.fromCSV(c.g3Buffs());
 				g.size = c.g3Size();
 				g.grow = c.g3Grow();
@@ -59,6 +62,7 @@ final class GroupConfig
 				break;
 			case 4:
 				g.enabled = c.g4Enabled();
+				g.rest = false;
 				g.buffs = Text.fromCSV(c.g4Buffs());
 				g.size = c.g4Size();
 				g.grow = c.g4Grow();

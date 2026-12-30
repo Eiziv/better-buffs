@@ -45,6 +45,12 @@ final class Sorter
 		return 1;
 	}
 
+	/** Whether the buff is listed somewhere, or group 1 takes the rest. */
+	static boolean shows(String name, GroupSettings[] gs)
+	{
+		return gs[0].rest || groupOf(name, gs) != 1 || find(gs[0].buffs, name) >= 0;
+	}
+
 	/** Sorted, turned around and cut to the group's limit. Equal buffs keep RuneLite's order. */
 	static List<Buff> arrange(List<Buff> in, GroupSettings g)
 	{

@@ -31,7 +31,6 @@ import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
-import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayMenuEntry;
 import net.runelite.client.ui.overlay.infobox.InfoBox;
@@ -46,7 +45,7 @@ import net.runelite.client.util.Text;
 
 @PluginDescriptor(
 	name = "Better Buffs",
-	description = "Draws RuneLite's buff boxes its own way: groups, growth in any direction, sorting, looks and warnings",
+	description = "Extra buff boxes with groups, growth in any direction, sorting, looks and warnings",
 	tags = {"infobox", "buffs", "timers", "overlay", "boosts"}
 )
 public class BetterBuffsPlugin extends Plugin
@@ -74,8 +73,6 @@ public class BetterBuffsPlugin extends Plugin
 
 	final Painter painter = new Painter();
 	private final List<GroupOverlay> overlays = new ArrayList<>();
-	/** RuneLite's own boxes, put aside while this plugin is on. */
-	private final List<Overlay> originals = new ArrayList<>();
 	/** The longest time seen for boxes that only give their time as text. */
 	private final Map<Object, long[]> seen = new WeakHashMap<>();
 
@@ -99,17 +96,17 @@ public class BetterBuffsPlugin extends Plugin
 	{
 		frame = null;
 		readConfig();
-		Rectangle old = takeOriginals();
+		Rectangle old = runeLiteBoxes();
 		for (int n = 1; n <= BetterBuffsConfig.GROUPS; n++)
 		{
 			GroupOverlay o = new GroupOverlay(this, n);
 			overlayManager.add(o);
 			if (o.getPreferredLocation() == null)
 			{
-				// First time: start at the bottom left of where RuneLite's boxes were
+				// First time: start to the left of RuneLite's own boxes, level with the lowest
 				int size = group(n).size;
 				Point p = old == null ? new Point(100, 300) : new Point(old.x, old.y + old.height - size);
-				o.setPreferredLocation(new Point(Math.max(0, p.x - (n - 1) * (size + 10)), Math.max(0, p.y)));
+				o.setPreferredLocation(new Point(Math.max(0, p.x - (old == null ? n - 1 : n + 1) * (size + 10)), Math.max(0, p.y)));
 				overlayManager.saveOverlay(o);
 			}
 			overlays.add(o);
@@ -121,41 +118,26 @@ public class BetterBuffsPlugin extends Plugin
 	{
 		overlays.forEach(overlayManager::remove);
 		overlays.clear();
-		synchronized (originals)
-		{
-			originals.forEach(overlayManager::add);
-			originals.clear();
-		}
 		seen.clear();
 		icons.clear();
 		frame = null;
 	}
 
-	/** Takes RuneLite's boxes off the screen. They keep their contents and come back in shutDown. */
-	private Rectangle takeOriginals()
+	/** Where RuneLite's own boxes are, or null if there are none on screen. */
+	private Rectangle runeLiteBoxes()
 	{
-		synchronized (originals)
+		Rectangle[] biggest = {null};
+		overlayManager.anyMatch(o ->
 		{
-			Rectangle[] biggest = {null};
-			overlayManager.removeIf(o ->
+			Rectangle b = o.getBounds();
+			if (o instanceof InfoBoxOverlay && !b.isEmpty()
+				&& (biggest[0] == null || b.width * b.height > biggest[0].width * biggest[0].height))
 			{
-				if (!(o instanceof InfoBoxOverlay))
-				{
-					return false;
-				}
-				if (!originals.contains(o))
-				{
-					originals.add(o);
-				}
-				Rectangle b = o.getBounds();
-				if (!b.isEmpty() && (biggest[0] == null || b.width * b.height > biggest[0].width * biggest[0].height))
-				{
-					biggest[0] = new Rectangle(b);
-				}
-				return true;
-			});
-			return biggest[0];
-		}
+				biggest[0] = new Rectangle(b);
+			}
+			return false;
+		});
+		return biggest[0];
 	}
 
 	private void readConfig()
@@ -233,12 +215,6 @@ public class BetterBuffsPlugin extends Plugin
 	@Subscribe
 	public void onBeforeRender(BeforeRender e)
 	{
-		// RuneLite makes a new overlay when a plugin's boxes get a layer of their own
-		if (overlayManager.anyMatch(o -> o instanceof InfoBoxOverlay))
-		{
-			takeOriginals();
-		}
-
 		GroupSettings[] gs = groups;
 		List<List<Buff>> raw = new ArrayList<>();
 		for (GroupSettings ignored : gs)
@@ -260,7 +236,7 @@ public class BetterBuffsPlugin extends Plugin
 			for (InfoBox box : infoBoxManager.getInfoBoxes())
 			{
 				Buff b = read(box);
-				if (b != null && Sorter.find(hidden, b.name) < 0)
+				if (b != null && Sorter.find(hidden, b.name) < 0 && Sorter.shows(b.name, gs))
 				{
 					raw.get(Sorter.groupOf(b.name, gs) - 1).add(b);
 				}

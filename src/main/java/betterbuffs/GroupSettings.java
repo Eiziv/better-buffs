@@ -7,6 +7,8 @@ class GroupSettings
 {
 	int number;
 	boolean enabled;
+	/** Only for group 1: also show every buff that no group lists. */
+	boolean rest;
 	List<String> buffs;
 	int size;
 	Direction grow;

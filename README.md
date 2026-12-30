@@ -1,6 +1,6 @@
 # Better Buffs
 
-A [RuneLite](https://runelite.net) plugin that draws RuneLite's buff boxes (infoboxes) its own way.
+A [RuneLite](https://runelite.net) plugin that adds buff boxes with far more settings than the standard ones (infoboxes).
 
 ![Six example setups](docs/preview.png)
 
@@ -10,14 +10,15 @@ A [RuneLite](https://runelite.net) plugin that draws RuneLite's buff boxes (info
 - **Time left:** a cooldown sweep, a bar or a draining border.
 - **Warnings:** a colour and a flash when a buff is about to run out.
 
-It takes RuneLite's own boxes off the screen while it's on and puts them back when it's off. It only draws: it adds no
-information about bosses or other players, and sends nothing to the game.
+It draws its own boxes from the same buffs and leaves RuneLite's where they are, so a buff can be on screen twice. It only
+draws: it adds no information about bosses or other players, and sends nothing to the game.
 
 ## Using it
 
 - Turn on **Preview** to see the buffs each group lists without needing them. A ? is a name it doesn't know.
+- Turn off **Show everything else** in group 1 to only show the buffs you list.
 - Alt-drag a group's first box to move the group.
-- Shift-right-click a buff to hide it or move it to another group.
+- Shift-right-click a buff to hide it here or move it to another group.
 - The buff lists take names separated by commas, and `*` matches anything. Turn on
   **Names in tooltips** and point at a buff to see its name.
 

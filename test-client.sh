@@ -11,6 +11,8 @@ home=$PWD/build/client-home; rm -rf "$home" build/selftest; mkdir -p "$home/.run
 cp -r build/classes/. build/selftest
 "$jdk/bin/javac" --release 11 -proc:none -nowarn -cp "build/classes:$cp" -d build/selftest dev/betterbuffs/SelfTestPlugin.java 2>&1 | grep -v '^warning\|^Note\|^[0-9]* warning' || true
 "$jdk/bin/jar" --create --file "$home/.runelite/sideloaded-plugins/better-buffs.jar" -C build/selftest .
+# Other plugins to load next to it
+for jar in "$@"; do cp "$jar" "$home/.runelite/sideloaded-plugins/"; done
 cp -r --reflink=auto ~/.runelite/jagexcache "$home/.runelite/"
 env -u JX_SESSION_ID -u JX_CHARACTER_ID -u JX_DISPLAY_NAME HOME="$home" timeout 45 gamescope --backend headless -W 1280 -H 800 -- \
   env -u WAYLAND_DISPLAY "$jdk/bin/java" -Duser.home="$home" -ea:net.runelite.client.RuneLite -Xmx768m \

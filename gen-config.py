@@ -42,15 +42,17 @@ U = lambda u: f"\t@Units(Units.{u})\n"
 item("boolean", "preview", "Preview", "Show the buffs each group lists, without needing them. A ? is a name it doesn't know", "false")
 item("boolean", "tooltips", "Tooltips", "Show what a buff is when you point at it", "true")
 item("boolean", "names", "Names in tooltips", "Also show the name to use in the lists below", "false")
-item("String", "hidden", "Hidden buffs", "Buffs to leave out, separated by commas. * matches anything. Shift-right-click a buff to add it", '""')
+item("String", "hidden", "Hidden buffs", "Buffs to leave out here, separated by commas. * matches anything. Shift-right-click a buff to add it", '""')
 setter("hidden")
 
 for n in range(1, GROUPS + 1):
     g, first = f"g{n}", n == 1
-    section(g, f"Group {n}" + (" (everything else)" if first else ""), "Alt-drag its first box to move the group", not first)
-    if not first:
+    section(g, f"Group {n}", "Alt-drag its first box to move the group", not first)
+    if first:
+        item("boolean", "rest", "Show everything else", "Also show every buff that no group lists. Turn it off to only show the ones you list", "true", g)
+    else:
         item("boolean", g + "Enabled", "Use this group", "Show this group", "false", g)
-    item("String", g + "Buffs", "Buff order" if first else "Buffs", ("Used when sorting by the list. This group also shows every buff that no other group lists" if first else "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here"), '""', g)
+    item("String", g + "Buffs", "Buffs", ("Buffs in this group, separated by commas, in the order used when sorting by the list. * matches anything" if first else "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here"), '""', g)
     setter(g + "Buffs")
     item("int", g + "Size", "Box size", "Width and height of a box", "31", g, R(8, 128) + U("PIXELS"))
     item("Direction", g + "Grow", "Add boxes", "Where the next box goes", "Direction." + ("RIGHT" if first else "UP"), g)
@@ -99,6 +101,7 @@ item("int", "flashMillis", "Flash speed", "Length of one flash", "1000", W, R(10
 
 cases = "\n".join(f"""			case {n}:
 				g.enabled = {'true' if n == 1 else f'g{n}Enabled()'};
+				g.rest = {'c.rest()' if n == 1 else 'false'};
 				g.buffs = Text.fromCSV(g{n}Buffs());
 				g.size = g{n}Size();
 				g.grow = g{n}Grow();

@@ -149,6 +149,13 @@ public class Check
 			+ "DIVINE_SUPER_COMBAT,DIVINE_RANGING,DIVINE_BASTION,DIVINE_BATTLEMAGE,?SMELING_SALTS,?nope*");
 		eq("preview: group off", known(pick.get(3)), "");
 
+		pg[0].rest = false;
+		eq("only listed: not listed", Sorter.shows("STAMINA", pg), false);
+		eq("only listed: listed", Sorter.shows("SMELLING_SALTS", pg), true);
+		eq("only listed: preview", known(Preview.pick(pg, Arrays.asList()).get(0)), "");
+		pg[0].rest = true;
+		eq("the rest", Sorter.shows("STAMINA", pg), true);
+
 		eq("clock", Times.parse("1:05"), 65000L);
 		eq("hours", Times.parse("1:02:03"), 3723000L);
 		eq("a stat isn't a time", Times.parse("118"), -1L);

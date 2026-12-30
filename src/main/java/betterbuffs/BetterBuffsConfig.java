@@ -28,7 +28,7 @@ public interface BetterBuffsConfig extends Config
 		return false;
 	}
 
-	@ConfigItem(keyName = "hidden", name = "Hidden buffs", description = "Buffs to leave out, separated by commas. * matches anything. Shift-right-click a buff to add it", position = 4)
+	@ConfigItem(keyName = "hidden", name = "Hidden buffs", description = "Buffs to leave out here, separated by commas. * matches anything. Shift-right-click a buff to add it", position = 4)
 	default String hidden()
 	{
 		return "";
@@ -37,10 +37,16 @@ public interface BetterBuffsConfig extends Config
 	@ConfigItem(keyName = "hidden", name = "", description = "")
 	void hidden(String value);
 
-	@ConfigSection(name = "Group 1 (everything else)", description = "Alt-drag its first box to move the group", position = 10, closedByDefault = false)
+	@ConfigSection(name = "Group 1", description = "Alt-drag its first box to move the group", position = 10, closedByDefault = false)
 	String g1 = "g1";
 
-	@ConfigItem(keyName = "g1Buffs", name = "Buff order", description = "Used when sorting by the list. This group also shows every buff that no other group lists", position = 5, section = g1)
+	@ConfigItem(keyName = "rest", name = "Show everything else", description = "Also show every buff that no group lists. Turn it off to only show the ones you list", position = 5, section = g1)
+	default boolean rest()
+	{
+		return true;
+	}
+
+	@ConfigItem(keyName = "g1Buffs", name = "Buffs", description = "Buffs in this group, separated by commas, in the order used when sorting by the list. * matches anything", position = 6, section = g1)
 	default String g1Buffs()
 	{
 		return "";
@@ -49,7 +55,7 @@ public interface BetterBuffsConfig extends Config
 	@ConfigItem(keyName = "g1Buffs", name = "", description = "")
 	void g1Buffs(String value);
 
-	@ConfigItem(keyName = "g1Size", name = "Box size", description = "Width and height of a box", position = 6, section = g1)
+	@ConfigItem(keyName = "g1Size", name = "Box size", description = "Width and height of a box", position = 7, section = g1)
 	@Range(min = 8, max = 128)
 	@Units(Units.PIXELS)
 	default int g1Size()
@@ -57,32 +63,32 @@ public interface BetterBuffsConfig extends Config
 		return 31;
 	}
 
-	@ConfigItem(keyName = "g1Grow", name = "Add boxes", description = "Where the next box goes", position = 7, section = g1)
+	@ConfigItem(keyName = "g1Grow", name = "Add boxes", description = "Where the next box goes", position = 8, section = g1)
 	default Direction g1Grow()
 	{
 		return Direction.RIGHT;
 	}
 
-	@ConfigItem(keyName = "g1PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 8, section = g1)
+	@ConfigItem(keyName = "g1PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 9, section = g1)
 	@Range(min = 1, max = 50)
 	default int g1PerLine()
 	{
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g1Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 9, section = g1)
+	@ConfigItem(keyName = "g1Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 10, section = g1)
 	default Direction g1Wrap()
 	{
 		return Direction.UP;
 	}
 
-	@ConfigItem(keyName = "g1Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 10, section = g1)
+	@ConfigItem(keyName = "g1Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 11, section = g1)
 	default Align g1Align()
 	{
 		return Align.START;
 	}
 
-	@ConfigItem(keyName = "g1GapX", name = "Gap across", description = "Space between boxes, sideways", position = 11, section = g1)
+	@ConfigItem(keyName = "g1GapX", name = "Gap across", description = "Space between boxes, sideways", position = 12, section = g1)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g1GapX()
@@ -90,7 +96,7 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g1GapY", name = "Gap down", description = "Space between boxes, up and down", position = 12, section = g1)
+	@ConfigItem(keyName = "g1GapY", name = "Gap down", description = "Space between boxes, up and down", position = 13, section = g1)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g1GapY()
@@ -98,19 +104,19 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g1Sort", name = "Sort by", description = "Order of the buffs", position = 13, section = g1)
+	@ConfigItem(keyName = "g1Sort", name = "Sort by", description = "Order of the buffs", position = 14, section = g1)
 	default SortMode g1Sort()
 	{
 		return SortMode.RUNELITE;
 	}
 
-	@ConfigItem(keyName = "g1Reverse", name = "Reverse order", description = "Turn the order around", position = 14, section = g1)
+	@ConfigItem(keyName = "g1Reverse", name = "Reverse order", description = "Turn the order around", position = 15, section = g1)
 	default boolean g1Reverse()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "g1Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 15, section = g1)
+	@ConfigItem(keyName = "g1Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 16, section = g1)
 	@Range(min = 0, max = 100)
 	default int g1Max()
 	{
@@ -120,13 +126,13 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Group 2", description = "Alt-drag its first box to move the group", position = 11, closedByDefault = true)
 	String g2 = "g2";
 
-	@ConfigItem(keyName = "g2Enabled", name = "Use this group", description = "Show this group", position = 16, section = g2)
+	@ConfigItem(keyName = "g2Enabled", name = "Use this group", description = "Show this group", position = 17, section = g2)
 	default boolean g2Enabled()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "g2Buffs", name = "Buffs", description = "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here", position = 17, section = g2)
+	@ConfigItem(keyName = "g2Buffs", name = "Buffs", description = "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here", position = 18, section = g2)
 	default String g2Buffs()
 	{
 		return "";
@@ -135,7 +141,7 @@ public interface BetterBuffsConfig extends Config
 	@ConfigItem(keyName = "g2Buffs", name = "", description = "")
 	void g2Buffs(String value);
 
-	@ConfigItem(keyName = "g2Size", name = "Box size", description = "Width and height of a box", position = 18, section = g2)
+	@ConfigItem(keyName = "g2Size", name = "Box size", description = "Width and height of a box", position = 19, section = g2)
 	@Range(min = 8, max = 128)
 	@Units(Units.PIXELS)
 	default int g2Size()
@@ -143,32 +149,32 @@ public interface BetterBuffsConfig extends Config
 		return 31;
 	}
 
-	@ConfigItem(keyName = "g2Grow", name = "Add boxes", description = "Where the next box goes", position = 19, section = g2)
+	@ConfigItem(keyName = "g2Grow", name = "Add boxes", description = "Where the next box goes", position = 20, section = g2)
 	default Direction g2Grow()
 	{
 		return Direction.UP;
 	}
 
-	@ConfigItem(keyName = "g2PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 20, section = g2)
+	@ConfigItem(keyName = "g2PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 21, section = g2)
 	@Range(min = 1, max = 50)
 	default int g2PerLine()
 	{
 		return 8;
 	}
 
-	@ConfigItem(keyName = "g2Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 21, section = g2)
+	@ConfigItem(keyName = "g2Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 22, section = g2)
 	default Direction g2Wrap()
 	{
 		return Direction.RIGHT;
 	}
 
-	@ConfigItem(keyName = "g2Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 22, section = g2)
+	@ConfigItem(keyName = "g2Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 23, section = g2)
 	default Align g2Align()
 	{
 		return Align.START;
 	}
 
-	@ConfigItem(keyName = "g2GapX", name = "Gap across", description = "Space between boxes, sideways", position = 23, section = g2)
+	@ConfigItem(keyName = "g2GapX", name = "Gap across", description = "Space between boxes, sideways", position = 24, section = g2)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g2GapX()
@@ -176,7 +182,7 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g2GapY", name = "Gap down", description = "Space between boxes, up and down", position = 24, section = g2)
+	@ConfigItem(keyName = "g2GapY", name = "Gap down", description = "Space between boxes, up and down", position = 25, section = g2)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g2GapY()
@@ -184,19 +190,19 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g2Sort", name = "Sort by", description = "Order of the buffs", position = 25, section = g2)
+	@ConfigItem(keyName = "g2Sort", name = "Sort by", description = "Order of the buffs", position = 26, section = g2)
 	default SortMode g2Sort()
 	{
 		return SortMode.RUNELITE;
 	}
 
-	@ConfigItem(keyName = "g2Reverse", name = "Reverse order", description = "Turn the order around", position = 26, section = g2)
+	@ConfigItem(keyName = "g2Reverse", name = "Reverse order", description = "Turn the order around", position = 27, section = g2)
 	default boolean g2Reverse()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "g2Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 27, section = g2)
+	@ConfigItem(keyName = "g2Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 28, section = g2)
 	@Range(min = 0, max = 100)
 	default int g2Max()
 	{
@@ -206,13 +212,13 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Group 3", description = "Alt-drag its first box to move the group", position = 12, closedByDefault = true)
 	String g3 = "g3";
 
-	@ConfigItem(keyName = "g3Enabled", name = "Use this group", description = "Show this group", position = 28, section = g3)
+	@ConfigItem(keyName = "g3Enabled", name = "Use this group", description = "Show this group", position = 29, section = g3)
 	default boolean g3Enabled()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "g3Buffs", name = "Buffs", description = "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here", position = 29, section = g3)
+	@ConfigItem(keyName = "g3Buffs", name = "Buffs", description = "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here", position = 30, section = g3)
 	default String g3Buffs()
 	{
 		return "";
@@ -221,7 +227,7 @@ public interface BetterBuffsConfig extends Config
 	@ConfigItem(keyName = "g3Buffs", name = "", description = "")
 	void g3Buffs(String value);
 
-	@ConfigItem(keyName = "g3Size", name = "Box size", description = "Width and height of a box", position = 30, section = g3)
+	@ConfigItem(keyName = "g3Size", name = "Box size", description = "Width and height of a box", position = 31, section = g3)
 	@Range(min = 8, max = 128)
 	@Units(Units.PIXELS)
 	default int g3Size()
@@ -229,32 +235,32 @@ public interface BetterBuffsConfig extends Config
 		return 31;
 	}
 
-	@ConfigItem(keyName = "g3Grow", name = "Add boxes", description = "Where the next box goes", position = 31, section = g3)
+	@ConfigItem(keyName = "g3Grow", name = "Add boxes", description = "Where the next box goes", position = 32, section = g3)
 	default Direction g3Grow()
 	{
 		return Direction.UP;
 	}
 
-	@ConfigItem(keyName = "g3PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 32, section = g3)
+	@ConfigItem(keyName = "g3PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 33, section = g3)
 	@Range(min = 1, max = 50)
 	default int g3PerLine()
 	{
 		return 8;
 	}
 
-	@ConfigItem(keyName = "g3Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 33, section = g3)
+	@ConfigItem(keyName = "g3Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 34, section = g3)
 	default Direction g3Wrap()
 	{
 		return Direction.RIGHT;
 	}
 
-	@ConfigItem(keyName = "g3Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 34, section = g3)
+	@ConfigItem(keyName = "g3Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 35, section = g3)
 	default Align g3Align()
 	{
 		return Align.START;
 	}
 
-	@ConfigItem(keyName = "g3GapX", name = "Gap across", description = "Space between boxes, sideways", position = 35, section = g3)
+	@ConfigItem(keyName = "g3GapX", name = "Gap across", description = "Space between boxes, sideways", position = 36, section = g3)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g3GapX()
@@ -262,7 +268,7 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g3GapY", name = "Gap down", description = "Space between boxes, up and down", position = 36, section = g3)
+	@ConfigItem(keyName = "g3GapY", name = "Gap down", description = "Space between boxes, up and down", position = 37, section = g3)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g3GapY()
@@ -270,19 +276,19 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g3Sort", name = "Sort by", description = "Order of the buffs", position = 37, section = g3)
+	@ConfigItem(keyName = "g3Sort", name = "Sort by", description = "Order of the buffs", position = 38, section = g3)
 	default SortMode g3Sort()
 	{
 		return SortMode.RUNELITE;
 	}
 
-	@ConfigItem(keyName = "g3Reverse", name = "Reverse order", description = "Turn the order around", position = 38, section = g3)
+	@ConfigItem(keyName = "g3Reverse", name = "Reverse order", description = "Turn the order around", position = 39, section = g3)
 	default boolean g3Reverse()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "g3Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 39, section = g3)
+	@ConfigItem(keyName = "g3Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 40, section = g3)
 	@Range(min = 0, max = 100)
 	default int g3Max()
 	{
@@ -292,13 +298,13 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Group 4", description = "Alt-drag its first box to move the group", position = 13, closedByDefault = true)
 	String g4 = "g4";
 
-	@ConfigItem(keyName = "g4Enabled", name = "Use this group", description = "Show this group", position = 40, section = g4)
+	@ConfigItem(keyName = "g4Enabled", name = "Use this group", description = "Show this group", position = 41, section = g4)
 	default boolean g4Enabled()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "g4Buffs", name = "Buffs", description = "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here", position = 41, section = g4)
+	@ConfigItem(keyName = "g4Buffs", name = "Buffs", description = "Buffs in this group, separated by commas. * matches anything. Shift-right-click a buff to move it here", position = 42, section = g4)
 	default String g4Buffs()
 	{
 		return "";
@@ -307,7 +313,7 @@ public interface BetterBuffsConfig extends Config
 	@ConfigItem(keyName = "g4Buffs", name = "", description = "")
 	void g4Buffs(String value);
 
-	@ConfigItem(keyName = "g4Size", name = "Box size", description = "Width and height of a box", position = 42, section = g4)
+	@ConfigItem(keyName = "g4Size", name = "Box size", description = "Width and height of a box", position = 43, section = g4)
 	@Range(min = 8, max = 128)
 	@Units(Units.PIXELS)
 	default int g4Size()
@@ -315,32 +321,32 @@ public interface BetterBuffsConfig extends Config
 		return 31;
 	}
 
-	@ConfigItem(keyName = "g4Grow", name = "Add boxes", description = "Where the next box goes", position = 43, section = g4)
+	@ConfigItem(keyName = "g4Grow", name = "Add boxes", description = "Where the next box goes", position = 44, section = g4)
 	default Direction g4Grow()
 	{
 		return Direction.UP;
 	}
 
-	@ConfigItem(keyName = "g4PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 44, section = g4)
+	@ConfigItem(keyName = "g4PerLine", name = "Boxes per line", description = "Start a new line after this many", position = 45, section = g4)
 	@Range(min = 1, max = 50)
 	default int g4PerLine()
 	{
 		return 8;
 	}
 
-	@ConfigItem(keyName = "g4Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 45, section = g4)
+	@ConfigItem(keyName = "g4Wrap", name = "Add lines", description = "Where the next line goes. UP grows from the bottom", position = 46, section = g4)
 	default Direction g4Wrap()
 	{
 		return Direction.RIGHT;
 	}
 
-	@ConfigItem(keyName = "g4Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 46, section = g4)
+	@ConfigItem(keyName = "g4Align", name = "Incomplete line", description = "Where a line that isn't full sits", position = 47, section = g4)
 	default Align g4Align()
 	{
 		return Align.START;
 	}
 
-	@ConfigItem(keyName = "g4GapX", name = "Gap across", description = "Space between boxes, sideways", position = 47, section = g4)
+	@ConfigItem(keyName = "g4GapX", name = "Gap across", description = "Space between boxes, sideways", position = 48, section = g4)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g4GapX()
@@ -348,7 +354,7 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g4GapY", name = "Gap down", description = "Space between boxes, up and down", position = 48, section = g4)
+	@ConfigItem(keyName = "g4GapY", name = "Gap down", description = "Space between boxes, up and down", position = 49, section = g4)
 	@Range(min = -10, max = 100)
 	@Units(Units.PIXELS)
 	default int g4GapY()
@@ -356,19 +362,19 @@ public interface BetterBuffsConfig extends Config
 		return 2;
 	}
 
-	@ConfigItem(keyName = "g4Sort", name = "Sort by", description = "Order of the buffs", position = 49, section = g4)
+	@ConfigItem(keyName = "g4Sort", name = "Sort by", description = "Order of the buffs", position = 50, section = g4)
 	default SortMode g4Sort()
 	{
 		return SortMode.RUNELITE;
 	}
 
-	@ConfigItem(keyName = "g4Reverse", name = "Reverse order", description = "Turn the order around", position = 50, section = g4)
+	@ConfigItem(keyName = "g4Reverse", name = "Reverse order", description = "Turn the order around", position = 51, section = g4)
 	default boolean g4Reverse()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "g4Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 51, section = g4)
+	@ConfigItem(keyName = "g4Max", name = "Most boxes", description = "Show at most this many. 0 is no limit", position = 52, section = g4)
 	@Range(min = 0, max = 100)
 	default int g4Max()
 	{
@@ -378,21 +384,21 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Look", description = "Appearance of the boxes", position = 14, closedByDefault = true)
 	String look = "look";
 
-	@ConfigItem(keyName = "background", name = "Background", description = "Box background", position = 52, section = look)
+	@ConfigItem(keyName = "background", name = "Background", description = "Box background", position = 53, section = look)
 	@Alpha
 	default Color background()
 	{
 		return new Color(0xB40C0D10, true);
 	}
 
-	@ConfigItem(keyName = "border", name = "Border", description = "Box border", position = 53, section = look)
+	@ConfigItem(keyName = "border", name = "Border", description = "Box border", position = 54, section = look)
 	@Alpha
 	default Color border()
 	{
 		return new Color(0xFF3A4252, true);
 	}
 
-	@ConfigItem(keyName = "borderWidth", name = "Border width", description = "0 is no border", position = 54, section = look)
+	@ConfigItem(keyName = "borderWidth", name = "Border width", description = "0 is no border", position = 55, section = look)
 	@Range(min = 0, max = 10)
 	@Units(Units.PIXELS)
 	default int borderWidth()
@@ -400,7 +406,7 @@ public interface BetterBuffsConfig extends Config
 		return 1;
 	}
 
-	@ConfigItem(keyName = "radius", name = "Rounded corners", description = "0 is square", position = 55, section = look)
+	@ConfigItem(keyName = "radius", name = "Rounded corners", description = "0 is square", position = 56, section = look)
 	@Range(min = 0, max = 64)
 	@Units(Units.PIXELS)
 	default int radius()
@@ -408,7 +414,7 @@ public interface BetterBuffsConfig extends Config
 		return 3;
 	}
 
-	@ConfigItem(keyName = "prayerIconScale", name = "Prayer icon size", description = "Active prayers", position = 56, section = look)
+	@ConfigItem(keyName = "prayerIconScale", name = "Prayer icon size", description = "Active prayers", position = 57, section = look)
 	@Range(min = 10, max = 150)
 	@Units(Units.PERCENT)
 	default int prayerIconScale()
@@ -416,7 +422,7 @@ public interface BetterBuffsConfig extends Config
 		return 85;
 	}
 
-	@ConfigItem(keyName = "statIconScale", name = "Stat icon size", description = "Strength, Ranged and the other skills, and the next buff change", position = 57, section = look)
+	@ConfigItem(keyName = "statIconScale", name = "Stat icon size", description = "Strength, Ranged and the other skills, and the next buff change", position = 58, section = look)
 	@Range(min = 10, max = 150)
 	@Units(Units.PERCENT)
 	default int statIconScale()
@@ -424,7 +430,7 @@ public interface BetterBuffsConfig extends Config
 		return 60;
 	}
 
-	@ConfigItem(keyName = "iconScale", name = "Potion icon size", description = "Potions and other items", position = 58, section = look)
+	@ConfigItem(keyName = "iconScale", name = "Potion icon size", description = "Potions and other items", position = 59, section = look)
 	@Range(min = 10, max = 150)
 	@Units(Units.PERCENT)
 	default int iconScale()
@@ -432,7 +438,7 @@ public interface BetterBuffsConfig extends Config
 		return 85;
 	}
 
-	@ConfigItem(keyName = "otherIconScale", name = "Other icon size", description = "Spells and everything else", position = 59, section = look)
+	@ConfigItem(keyName = "otherIconScale", name = "Other icon size", description = "Spells and everything else", position = 60, section = look)
 	@Range(min = 10, max = 150)
 	@Units(Units.PERCENT)
 	default int otherIconScale()
@@ -440,7 +446,7 @@ public interface BetterBuffsConfig extends Config
 		return 60;
 	}
 
-	@ConfigItem(keyName = "iconOpacity", name = "Icon opacity", description = "Lower it to make the text stand out", position = 60, section = look)
+	@ConfigItem(keyName = "iconOpacity", name = "Icon opacity", description = "Lower it to make the text stand out", position = 61, section = look)
 	@Range(min = 0, max = 100)
 	@Units(Units.PERCENT)
 	default int iconOpacity()
@@ -448,43 +454,43 @@ public interface BetterBuffsConfig extends Config
 		return 100;
 	}
 
-	@ConfigItem(keyName = "font", name = "Font", description = "Font of the text", position = 61, section = look)
+	@ConfigItem(keyName = "font", name = "Font", description = "Font of the text", position = 62, section = look)
 	default FontType font()
 	{
 		return FontType.SMALL;
 	}
 
-	@ConfigItem(keyName = "textPlace", name = "Text position", description = "Where the text sits", position = 62, section = look)
+	@ConfigItem(keyName = "textPlace", name = "Text position", description = "Where the text sits", position = 63, section = look)
 	default TextPlace textPlace()
 	{
 		return TextPlace.BOTTOM;
 	}
 
-	@ConfigItem(keyName = "outline", name = "Text outline", description = "A full outline instead of a shadow", position = 63, section = look)
+	@ConfigItem(keyName = "outline", name = "Text outline", description = "A full outline instead of a shadow", position = 64, section = look)
 	default boolean outline()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "ownTextColor", name = "Use my text colour", description = "Instead of the colour each plugin picks", position = 64, section = look)
+	@ConfigItem(keyName = "ownTextColor", name = "Use my text colour", description = "Instead of the colour each plugin picks", position = 65, section = look)
 	default boolean ownTextColor()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "textColor", name = "Text colour", description = "Used when the setting above is on", position = 65, section = look)
+	@ConfigItem(keyName = "textColor", name = "Text colour", description = "Used when the setting above is on", position = 66, section = look)
 	default Color textColor()
 	{
 		return Color.WHITE;
 	}
 
-	@ConfigItem(keyName = "timeFormat", name = "Time format", description = "How time left is written", position = 66, section = look)
+	@ConfigItem(keyName = "timeFormat", name = "Time format", description = "How time left is written", position = 67, section = look)
 	default TimeFormat timeFormat()
 	{
 		return TimeFormat.ORIGINAL;
 	}
 
-	@ConfigItem(keyName = "tenths", name = "Tenths of seconds", description = "For the last 10 seconds. Needs a time format of your own", position = 67, section = look)
+	@ConfigItem(keyName = "tenths", name = "Tenths of seconds", description = "For the last 10 seconds. Needs a time format of your own", position = 68, section = look)
 	default boolean tenths()
 	{
 		return false;
@@ -493,20 +499,20 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Time left", description = "Shows how much of a buff is left", position = 15, closedByDefault = true)
 	String time = "time";
 
-	@ConfigItem(keyName = "progress", name = "Show time left as", description = "SWEEP shades the box like a cooldown", position = 68, section = time)
+	@ConfigItem(keyName = "progress", name = "Show time left as", description = "SWEEP shades the box like a cooldown", position = 69, section = time)
 	default Progress progress()
 	{
 		return Progress.SWEEP;
 	}
 
-	@ConfigItem(keyName = "progressColor", name = "Colour", description = "Colour of the shade, bar or border", position = 69, section = time)
+	@ConfigItem(keyName = "progressColor", name = "Colour", description = "Colour of the shade, bar or border", position = 70, section = time)
 	@Alpha
 	default Color progressColor()
 	{
 		return new Color(0x78000000, true);
 	}
 
-	@ConfigItem(keyName = "progressFills", name = "Fill up instead", description = "Grow over time instead of shrinking", position = 70, section = time)
+	@ConfigItem(keyName = "progressFills", name = "Fill up instead", description = "Grow over time instead of shrinking", position = 71, section = time)
 	default boolean progressFills()
 	{
 		return false;
@@ -515,7 +521,7 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Warnings", description = "When a buff is about to run out", position = 16, closedByDefault = true)
 	String warn = "warn";
 
-	@ConfigItem(keyName = "warnSeconds", name = "Warn at", description = "Seconds left. 0 turns warnings off", position = 71, section = warn)
+	@ConfigItem(keyName = "warnSeconds", name = "Warn at", description = "Seconds left. 0 turns warnings off", position = 72, section = warn)
 	@Range(min = 0, max = 600)
 	@Units(Units.SECONDS)
 	default int warnSeconds()
@@ -523,37 +529,37 @@ public interface BetterBuffsConfig extends Config
 		return 10;
 	}
 
-	@ConfigItem(keyName = "warnColor", name = "Warning colour", description = "", position = 72, section = warn)
+	@ConfigItem(keyName = "warnColor", name = "Warning colour", description = "", position = 73, section = warn)
 	default Color warnColor()
 	{
 		return new Color(0xFF6B6B);
 	}
 
-	@ConfigItem(keyName = "warnText", name = "Colour the text", description = "", position = 73, section = warn)
+	@ConfigItem(keyName = "warnText", name = "Colour the text", description = "", position = 74, section = warn)
 	default boolean warnText()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "warnBorder", name = "Colour the border", description = "", position = 74, section = warn)
+	@ConfigItem(keyName = "warnBorder", name = "Colour the border", description = "", position = 75, section = warn)
 	default boolean warnBorder()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "warnBackground", name = "Colour the background", description = "", position = 75, section = warn)
+	@ConfigItem(keyName = "warnBackground", name = "Colour the background", description = "", position = 76, section = warn)
 	default boolean warnBackground()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "flash", name = "Flash", description = "Fade the warning in and out", position = 76, section = warn)
+	@ConfigItem(keyName = "flash", name = "Flash", description = "Fade the warning in and out", position = 77, section = warn)
 	default boolean flash()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "flashMillis", name = "Flash speed", description = "Length of one flash", position = 77, section = warn)
+	@ConfigItem(keyName = "flashMillis", name = "Flash speed", description = "Length of one flash", position = 78, section = warn)
 	@Range(min = 100, max = 5000)
 	@Units(Units.MILLISECONDS)
 	default int flashMillis()

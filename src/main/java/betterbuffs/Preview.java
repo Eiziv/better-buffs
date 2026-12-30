@@ -25,7 +25,7 @@ final class Preview
 			for (KnownBuff b : KnownBuff.ALL)
 			{
 				if (Sorter.find(hidden, b.name) < 0 && Sorter.groupOf(b.name, gs) == g.number
-					&& (g.number != 1 || USUAL.contains(b.name) || Sorter.find(g.buffs, b.name) >= 0))
+					&& (g.number != 1 || g.rest && USUAL.contains(b.name) || Sorter.find(g.buffs, b.name) >= 0))
 				{
 					in.add(b);
 				}
