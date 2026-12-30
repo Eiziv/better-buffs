@@ -12,6 +12,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.inject.Inject;
 import net.runelite.api.Client;
 import net.runelite.api.KeyCode;
@@ -31,6 +32,7 @@ import net.runelite.client.game.SkillIconManager;
 import net.runelite.client.game.SpriteManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
+import net.runelite.client.ui.DrawManager;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.ui.overlay.OverlayMenuEntry;
 import net.runelite.client.ui.overlay.infobox.InfoBox;
@@ -65,6 +67,8 @@ public class BetterBuffsPlugin extends Plugin
 	@Inject
 	private EventBus eventBus;
 	@Inject
+	private DrawManager drawManager;
+	@Inject
 	private ItemManager itemManager;
 	@Inject
 	private SkillIconManager skillIcons;
@@ -72,7 +76,11 @@ public class BetterBuffsPlugin extends Plugin
 	private SpriteManager spriteManager;
 
 	final Painter painter = new Painter();
-	private final List<GroupOverlay> overlays = new ArrayList<>();
+	private final List<GroupOverlay> overlays = new CopyOnWriteArrayList<>();
+	/** Boxes taken out of RuneLite's for the frame being drawn. Also the lock for running: the plugin is turned off on another thread than the game's. */
+	private final List<InfoBox> taken = new ArrayList<>();
+	private boolean running;
+	private final Runnable frameDone = this::putBack;
 	/** The longest time seen for boxes that only give their time as text. */
 	private final Map<Object, long[]> seen = new WeakHashMap<>();
 
@@ -111,16 +119,39 @@ public class BetterBuffsPlugin extends Plugin
 			}
 			overlays.add(o);
 		}
+		synchronized (taken)
+		{
+			running = true;
+		}
+		drawManager.registerEveryFrameListener(frameDone);
 	}
 
 	@Override
 	protected void shutDown()
 	{
+		synchronized (taken)
+		{
+			running = false;
+			putBack();
+			seen.clear();
+		}
+		drawManager.unregisterEveryFrameListener(frameDone);
 		overlays.forEach(overlayManager::remove);
 		overlays.clear();
-		seen.clear();
-		icons.clear();
 		frame = null;
+	}
+
+	/**
+	 * Returns the taken boxes to RuneLite as soon as the frame is drawn. They can't stay out: the plugin a box belongs to
+	 * looks for it there when the buff ends, and nothing would tell us that it did.
+	 */
+	private void putBack()
+	{
+		synchronized (taken)
+		{
+			taken.forEach(infoBoxManager::addInfoBox);
+			taken.clear();
+		}
 	}
 
 	/** Where RuneLite's own boxes are, or null if there are none on screen. */
@@ -215,31 +246,23 @@ public class BetterBuffsPlugin extends Plugin
 	@Subscribe
 	public void onBeforeRender(BeforeRender e)
 	{
+		putBack(); // in case the last frame never finished
 		GroupSettings[] gs = groups;
 		List<List<Buff>> raw = new ArrayList<>();
 		for (GroupSettings ignored : gs)
 		{
 			raw.add(new ArrayList<>());
 		}
-		if (config.preview())
+		boolean preview = config.preview();
+		collect(gs, preview, raw);
+		if (preview)
 		{
 			for (GroupSettings g : gs)
 			{
-				List<KnownBuff> picked = preview.get(g.number - 1);
+				List<KnownBuff> picked = this.preview.get(g.number - 1);
 				raw.get(g.number - 1).addAll(picked.isEmpty()
 					? Samples.make(System.currentTimeMillis())
 					: previewBuffs(picked, System.currentTimeMillis()));
-			}
-		}
-		else
-		{
-			for (InfoBox box : infoBoxManager.getInfoBoxes())
-			{
-				Buff b = read(box);
-				if (b != null && Sorter.find(hidden, b.name) < 0 && Sorter.shows(b.name, gs))
-				{
-					raw.get(Sorter.groupOf(b.name, gs) - 1).add(b);
-				}
 			}
 		}
 		List<List<Buff>> done = new ArrayList<>();
@@ -333,6 +356,41 @@ public class BetterBuffsPlugin extends Plugin
 			return tip;
 		}
 		return (tip.isEmpty() ? "" : tip + "</br>") + "<col=808080>" + name + "</col>";
+	}
+
+	/** Sorts RuneLite's boxes into the groups, and takes them out of RuneLite's for this frame. */
+	private void collect(GroupSettings[] gs, boolean preview, List<List<Buff>> raw)
+	{
+		boolean instead = config.instead();
+		synchronized (taken)
+		{
+			if (!running)
+			{
+				return; // turned off while this frame was starting: nothing would put them back
+			}
+			for (InfoBox box : infoBoxManager.getInfoBoxes())
+			{
+				Buff b = read(box);
+				if (b == null)
+				{
+					continue;
+				}
+				boolean hide = Sorter.find(hidden, b.name) >= 0;
+				if (!hide && !Sorter.shows(b.name, gs))
+				{
+					continue; // left to RuneLite
+				}
+				if (instead)
+				{
+					infoBoxManager.removeInfoBox(box);
+					taken.add(box);
+				}
+				if (!hide && !preview)
+				{
+					raw.get(Sorter.groupOf(b.name, gs) - 1).add(b);
+				}
+			}
+		}
 	}
 
 	private Buff read(InfoBox box)

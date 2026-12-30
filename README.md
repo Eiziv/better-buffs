@@ -10,8 +10,9 @@ A [RuneLite](https://runelite.net) plugin that adds buff boxes with far more set
 - **Time left:** a cooldown sweep, a bar or a draining border.
 - **Warnings:** a colour and a flash when a buff is about to run out.
 
-It draws its own boxes from the same buffs and leaves RuneLite's where they are, so a buff can be on screen twice. It only
-draws: it adds no information about bosses or other players, and sends nothing to the game.
+It draws its own boxes from the same buffs. While a frame is drawn, the buffs it shows are taken out of RuneLite's info box
+manager so they aren't on screen twice, and put back right after, so other plugins still find them. RuneLite's overlay is left
+alone, and shows whatever you leave to it. Turn off **Replace RuneLite's boxes** to see both. It only draws: it adds no information about bosses or other players, and sends nothing to the game.
 
 ## Using it
 

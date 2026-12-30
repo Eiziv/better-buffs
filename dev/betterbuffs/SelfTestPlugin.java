@@ -26,6 +26,8 @@ public class SelfTestPlugin extends Plugin
 	@Inject EventBus bus;
 	@Inject ConfigManager configs;
 	@Inject PluginManager plugins;
+	@Inject net.runelite.client.ui.DrawManager draw;
+	@Inject net.runelite.client.callback.ClientThread clientThread;
 	private int bad;
 
 	private void eq(String what, Object got, Object want)
@@ -46,6 +48,130 @@ public class SelfTestPlugin extends Plugin
 		List<String> n = new ArrayList<>();
 		plugin.buffs(group).forEach(b -> n.add(b.name));
 		return n;
+	}
+
+	/** What RuneLite's own boxes hold. */
+	private List<String> core()
+	{
+		List<String> n = new ArrayList<>();
+		boxes.getInfoBoxes().stream().filter(b -> b.getName().equals(b.getName().toUpperCase())).forEach(b -> n.add(b.getName()));
+		return n;
+	}
+
+	private void frameDone()
+	{
+		draw.processDrawComplete(() -> null);
+	}
+
+	private void replacing()
+	{
+		frameDone();
+		List<String> before = core();
+		frame(1);
+		eq("RuneLite's boxes are empty while drawing", core(), Collections.emptyList());
+		frameDone();
+		eq("and back in the same order after", core(), before);
+		eq("a lost end of frame doesn't matter", frame(1).size(), 3);
+		frame(1);
+		frameDone();
+		eq("still back", core(), before);
+
+		InfoBox extra = timer("EXTRA", 60);
+		boxes.addInfoBox(extra);
+		int entries = extra.getMenuEntries().size();
+		eq("a new buff shows", frame(1).contains("EXTRA"), true);
+		frameDone();
+		eq("no extra menu options", extra.getMenuEntries().size(), entries);
+		boxes.removeInfoBox(extra);
+		eq("a buff that ends goes away", frame(1).contains("EXTRA"), false);
+		frameDone();
+		boxes.addInfoBox(timer("EXTRA", 60));
+		frame(1);
+		frameDone();
+		boxes.removeIf(b -> b.getName().equals("EXTRA"));
+		eq("the other way of ending too", frame(1).contains("EXTRA"), false);
+		frameDone();
+
+		configs.setConfiguration("betterbuffs", "hidden", "LONG");
+		configs.setConfiguration("betterbuffs", "rest", false);
+		configs.setConfiguration("betterbuffs", "g1Buffs", "SHORT");
+		eq("only the listed one here", frame(1), Collections.singletonList("SHORT"));
+		eq("the unlisted one stays in RuneLite's", core(), Collections.singletonList("MID"));
+		frameDone();
+		configs.setConfiguration("betterbuffs", "instead", false);
+		frame(1);
+		eq("switched off: all stay in RuneLite's", new TreeSet<>(core()), new TreeSet<>(before));
+		frameDone();
+		configs.setConfiguration("betterbuffs", "instead", true);
+		configs.setConfiguration("betterbuffs", "hidden", "");
+		configs.setConfiguration("betterbuffs", "rest", true);
+		configs.setConfiguration("betterbuffs", "g1Buffs", "");
+
+		List<InfoBox> many = new ArrayList<>();
+		for (int i = 0; i < 17; i++)
+		{
+			InfoBox b = timer("MANY" + i, 600);
+			if (i % 2 == 0)
+			{
+				// As item icons are
+				net.runelite.client.util.AsyncBufferedImage im = new net.runelite.client.util.AsyncBufferedImage(clientThread, 36, 32, 2);
+				im.loaded();
+				b.setImage(im);
+			}
+			many.add(b);
+			boxes.addInfoBox(b);
+		}
+		for (String on : new String[]{"false", "true", "false", "true"})
+		{
+			configs.setConfiguration("betterbuffs", "instead", on);
+			long t = System.nanoTime();
+			for (int i = 0; i < 3000; i++)
+			{
+				bus.post(new BeforeRender());
+				frameDone();
+			}
+			System.out.println("SELFTEST ok   20 buffs, replace " + on + ": " + (System.nanoTime() - t) / 3000 / 1000 + " microseconds a frame");
+		}
+		many.forEach(boxes::removeInfoBox);
+		eq("back to the start", new TreeSet<>(core()), new TreeSet<>(before));
+		clash();
+	}
+
+	/** Frames on two threads at once, while the plugin goes on and off: no box may be lost or doubled. */
+	private void clash()
+	{
+		java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
+		int[] frames = {0};
+		Thread game = new Thread(() ->
+		{
+			for (; !stop.get(); frames[0]++)
+			{
+				plugin.onBeforeRender(new BeforeRender());
+				frameDone();
+				Thread.yield();
+			}
+		});
+		game.start();
+		for (int i = 0; i < 300; i++)
+		{
+			plugin.shutDown();
+			plugin.startUp();
+		}
+		boolean alive = game.isAlive();
+		stop.set(true);
+		try
+		{
+			game.join(5000);
+		}
+		catch (InterruptedException e)
+		{
+			bad++;
+		}
+		frameDone();
+		eq("the game kept drawing", alive && frames[0] > 300, true);
+		List<String> after = core();
+		Collections.sort(after);
+		eq("no box lost or doubled when switched off mid-frame", after, Arrays.asList("LONG", "MID", "SHORT"));
 	}
 
 	private GroupOverlay overlay(int n)
@@ -108,6 +234,7 @@ public class SelfTestPlugin extends Plugin
 			List<String> all = frame(1);
 			eq("all three shown", new TreeSet<>(all), new TreeSet<>(Arrays.asList("LONG", "SHORT", "MID")));
 
+			replacing();
 			configs.setConfiguration("betterbuffs", "g1Sort", SortMode.ENDING_FIRST);
 			eq("sorted by time left", frame(1), Arrays.asList("SHORT", "MID", "LONG"));
 			configs.setConfiguration("betterbuffs", "g2Enabled", true);
@@ -140,9 +267,12 @@ public class SelfTestPlugin extends Plugin
 			configs.setConfiguration("betterbuffs", "g2Enabled", false);
 			configs.setConfiguration("betterbuffs", "preview", false);
 
+			frame(1);
+			eq("taken when turned off", core().isEmpty(), true);
 			plugins.setPluginEnabled(plugin, false);
 			plugins.stopPlugin(plugin);
 			eq("RuneLite's boxes are still there", originals(), true);
+			eq("and full again", core().size(), 3);
 			eq("its own are gone", overlay(1), null);
 		}
 		catch (Throwable x)

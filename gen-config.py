@@ -40,6 +40,7 @@ A = "\t@Alpha\n"
 U = lambda u: f"\t@Units(Units.{u})\n"
 
 item("boolean", "preview", "Preview", "Show the buffs each group lists, without needing them. A ? is a name it doesn't know", "false")
+item("boolean", "instead", "Replace RuneLite's boxes", "Take the buffs shown or hidden here out of RuneLite's own boxes, so they aren't on screen twice", "true")
 item("boolean", "tooltips", "Tooltips", "Show what a buff is when you point at it", "true")
 item("boolean", "names", "Names in tooltips", "Also show the name to use in the lists below", "false")
 item("String", "hidden", "Hidden buffs", "Buffs to leave out here, separated by commas. * matches anything. Shift-right-click a buff to add it", '""')
