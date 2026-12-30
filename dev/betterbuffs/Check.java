@@ -130,6 +130,11 @@ public class Check
 		eq("short", Times.format(65000, TimeFormat.SHORT, false, ""), "1m");
 		eq("tenths", Times.format(9450, TimeFormat.SECONDS, true, ""), "9.4");
 
+		eq("tooltip", BetterBuffsPlugin.tooltip("Ranged boost", "X", false), "Ranged boost");
+		eq("no tooltip", BetterBuffsPlugin.tooltip(null, "X", false), "");
+		eq("tooltip with name", BetterBuffsPlugin.tooltip("Ranged boost", "X", true), "Ranged boost</br><col=808080>X</col>");
+		eq("name only", BetterBuffsPlugin.tooltip("", "X", true), "<col=808080>X</col>");
+
 		eq("an item", iconHeight(36, 32), 23);
 		eq("a skill", iconHeight(16, 20), 18);
 

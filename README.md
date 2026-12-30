@@ -18,7 +18,8 @@ information about bosses or other players, and sends nothing to the game.
 - Turn on **Preview** to see sample buffs while you set things up.
 - Alt-drag a group's first box to move the group.
 - Shift-right-click a buff to hide it or move it to another group.
-- The buff lists take names separated by commas, and `*` matches anything. Point at a buff to see its name.
+- The buff lists take names separated by commas, and `*` matches anything. Turn on
+  **Names in tooltips** and point at a buff to see its name.
 
 ## Building
 

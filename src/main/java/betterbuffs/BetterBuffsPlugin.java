@@ -258,10 +258,23 @@ public class BetterBuffsPlugin extends Plugin
 			Buff b = hovered();
 			if (b != null && b.source instanceof InfoBox)
 			{
-				String tip = ((InfoBox) b.source).getTooltip();
-				tooltipManager.add(new Tooltip((tip == null || tip.isEmpty() ? "" : tip + "</br>") + "<col=808080>" + b.name + "</col>"));
+				String tip = tooltip(((InfoBox) b.source).getTooltip(), b.name, config.names());
+				if (!tip.isEmpty())
+				{
+					tooltipManager.add(new Tooltip(tip));
+				}
 			}
 		}
+	}
+
+	static String tooltip(String tip, String name, boolean names)
+	{
+		tip = tip == null ? "" : tip;
+		if (!names)
+		{
+			return tip;
+		}
+		return (tip.isEmpty() ? "" : tip + "</br>") + "<col=808080>" + name + "</col>";
 	}
 
 	private Buff read(InfoBox box)
