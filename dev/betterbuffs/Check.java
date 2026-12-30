@@ -143,7 +143,7 @@ public class Check
 			pg[i] = GroupConfig.read(pc, i + 1);
 		}
 		List<List<KnownBuff>> pick = Preview.pick(pg, Arrays.asList("VENGEANCE", "DIVINE_MAGIC"));
-		eq("preview: usual ones", known(pick.get(0)), "Boost Strength,Boost Ranged,STAMINA,ANTIVENOM");
+		eq("preview: usual ones", known(pick.get(0)), "Boost Strength,Boost Ranged,PrayerPlugin_PrayerCounter,STAMINA,ANTIVENOM");
 		eq("preview: listed", known(pick.get(1)), "BoostsPlugin_StatChangeIndicator,OVERLOAD,OVERLOAD_RAID,SMELLING_SALTS,BLIGHTED_OVERLOAD");
 		eq("preview: wildcard", known(pick.get(2)), "DIVINE_SUPER_ATTACK,DIVINE_SUPER_STRENGTH,DIVINE_SUPER_DEFENCE,"
 			+ "DIVINE_SUPER_COMBAT,DIVINE_RANGING,DIVINE_BASTION,DIVINE_BATTLEMAGE,?SMELING_SALTS,?nope*");
@@ -161,8 +161,11 @@ public class Check
 		eq("tooltip with name", BetterBuffsPlugin.tooltip("Ranged boost", "X", true), "Ranged boost</br><col=808080>X</col>");
 		eq("name only", BetterBuffsPlugin.tooltip("", "X", true), "<col=808080>X</col>");
 
-		eq("an item", iconHeight(36, 32), 23);
-		eq("a skill", iconHeight(16, 20), 18);
+		eq("prayer size", iconHeight("PrayerPlugin_PrayerCounter", 30, 30), 27);
+		eq("stat size", iconHeight("Boost Strength", 30, 30), 18);
+		eq("next change size", iconHeight("BoostsPlugin_StatChangeIndicator", 30, 30), 18);
+		eq("potion size", iconHeight("STAMINA", 36, 32), 21);
+		eq("other size", iconHeight("VENGEANCE", 30, 30), 12);
 
 		draw(a[0]);
 		System.out.println(bad == 0 ? "all checks passed" : bad + " failed");
@@ -186,17 +189,17 @@ public class Check
 		return k;
 	}
 
-	/** How tall an icon that fills its picture ends up in a box of 31 with the default look. */
-	static int iconHeight(int w, int h) throws Exception
+	/** How tall an icon that fills its picture ends up in a box of 31 with a different size for each kind. */
+	static int iconHeight(String name, int w, int h) throws Exception
 	{
-		Buff b = buff("x", -1);
+		Buff b = buff(name, -1);
 		b.text = "";
 		b.image = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = b.image.createGraphics();
 		g.setColor(Color.RED);
 		g.fillRect(0, 0, w, h);
 		BufferedImage out = new BufferedImage(31, 31, BufferedImage.TYPE_INT_ARGB);
-		new Painter().paint(out.createGraphics(), 0, 0, 31, b, look(), 0);
+		new Painter().paint(out.createGraphics(), 0, 0, 31, b, look("prayerIconScale", 90, "statIconScale", 60, "iconScale", 80, "otherIconScale", 40), 0);
 		int n = 0;
 		for (int y = 0; y < 31; y++)
 		{

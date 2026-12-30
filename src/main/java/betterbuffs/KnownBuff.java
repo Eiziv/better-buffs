@@ -8,9 +8,13 @@ import net.runelite.api.Skill;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
 
-/** A buff the preview can show: the ones from RuneLite's Boosts and Timers &amp; Buffs plugins, with their icons. */
+/** A buff the preview can show: the ones from RuneLite's Boosts, Prayer and Timers &amp; Buffs plugins, with their icons. */
 final class KnownBuff
 {
+	/** All active prayers share this name. */
+	static final String PRAYER = "PrayerPlugin_PrayerCounter";
+	/** Followed by the name of the skill. */
+	static final String BOOST = "Boost ";
 	static final String NEXT_CHANGE = "BoostsPlugin_StatChangeIndicator";
 
 	private static final List<KnownBuff> TIMERS = Arrays.asList(
@@ -139,10 +143,11 @@ final class KnownBuff
 		{
 			if (!s.getName().equals("Overall"))
 			{
-				out.add(new KnownBuff("Boost " + s.getName(), s.getName() + " boost", -1, -1, s));
+				out.add(new KnownBuff(BOOST + s.getName(), s.getName() + " boost", -1, -1, s));
 			}
 		}
 		out.add(new KnownBuff(NEXT_CHANGE, "Next buff change", -1, -1, Skill.HITPOINTS));
+		out.add(sprite(PRAYER, "Active prayer", SpriteID.Prayeron.PIETY));
 		out.addAll(TIMERS);
 		return Collections.unmodifiableList(out);
 	}

@@ -10,9 +10,11 @@ class Look
 	Color border;
 	int borderWidth;
 	int radius;
-	/** For item pictures. */
+	/** One size per kind of icon, since some pictures have empty space around them and others don't. */
+	int prayerIconScale;
+	int statIconScale;
+	/** Potions and other items. */
 	int iconScale;
-	/** For all other icons, which usually fill their picture. */
 	int otherIconScale;
 	int iconOpacity;
 	Font font;

@@ -170,6 +170,8 @@ public class BetterBuffsPlugin extends Plugin
 		k.border = config.border();
 		k.borderWidth = config.borderWidth();
 		k.radius = config.radius();
+		k.prayerIconScale = config.prayerIconScale();
+		k.statIconScale = config.statIconScale();
 		k.iconScale = config.iconScale();
 		k.otherIconScale = config.otherIconScale();
 		k.iconOpacity = config.iconOpacity();

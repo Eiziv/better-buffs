@@ -83,7 +83,7 @@ class Painter
 		{
 			return;
 		}
-		int want = Math.max(1, size * (isItem(b.image) ? k.iconScale : k.otherIconScale) / 100);
+		int want = Math.max(1, size * iconScale(b, k) / 100);
 		Scaled s = scaled.get(b.image);
 		if (s == null || s.size != want)
 		{
@@ -107,10 +107,19 @@ class Painter
 		scaled.remove(im);
 	}
 
-	/** The game draws every item on a 36 x 32 picture. */
-	static boolean isItem(BufferedImage im)
+	private static int iconScale(Buff b, Look k)
 	{
-		return im.getWidth() == 36 && im.getHeight() == 32;
+		if (b.name.equals(KnownBuff.PRAYER))
+		{
+			return k.prayerIconScale;
+		}
+		if (b.name.equals(KnownBuff.NEXT_CHANGE) || b.name.startsWith(KnownBuff.BOOST))
+		{
+			return k.statIconScale;
+		}
+		// The game draws every item on a picture of this size
+		boolean item = b.image.getWidth() == 36 && b.image.getHeight() == 32;
+		return item ? k.iconScale : k.otherIconScale;
 	}
 
 	/** Fits the icon in want x want. Enlarges in whole pixels first and smooths only the rest, so pixel art stays crisp. */

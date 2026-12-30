@@ -9,7 +9,7 @@ final class Preview
 {
 	/** Group 1 gets every buff there is, so it only shows a few. */
 	private static final List<String> USUAL = Arrays.asList(
-		"Boost Strength", "Boost Ranged", KnownBuff.NEXT_CHANGE, "STAMINA", "ANTIVENOM", "VENGEANCE");
+		"Boost Strength", "Boost Ranged", KnownBuff.NEXT_CHANGE, KnownBuff.PRAYER, "STAMINA", "ANTIVENOM", "VENGEANCE");
 
 	private Preview()
 	{

@@ -408,7 +408,23 @@ public interface BetterBuffsConfig extends Config
 		return 3;
 	}
 
-	@ConfigItem(keyName = "iconScale", name = "Item icon size", description = "Potions and other items. Their pictures have empty space around them", position = 56, section = look)
+	@ConfigItem(keyName = "prayerIconScale", name = "Prayer icon size", description = "Active prayers", position = 56, section = look)
+	@Range(min = 10, max = 150)
+	@Units(Units.PERCENT)
+	default int prayerIconScale()
+	{
+		return 85;
+	}
+
+	@ConfigItem(keyName = "statIconScale", name = "Stat icon size", description = "Strength, Ranged and the other skills, and the next buff change", position = 57, section = look)
+	@Range(min = 10, max = 150)
+	@Units(Units.PERCENT)
+	default int statIconScale()
+	{
+		return 60;
+	}
+
+	@ConfigItem(keyName = "iconScale", name = "Potion icon size", description = "Potions and other items", position = 58, section = look)
 	@Range(min = 10, max = 150)
 	@Units(Units.PERCENT)
 	default int iconScale()
@@ -416,7 +432,7 @@ public interface BetterBuffsConfig extends Config
 		return 85;
 	}
 
-	@ConfigItem(keyName = "otherIconScale", name = "Other icon size", description = "Skills, prayers, spells and other icons that aren't items", position = 57, section = look)
+	@ConfigItem(keyName = "otherIconScale", name = "Other icon size", description = "Spells and everything else", position = 59, section = look)
 	@Range(min = 10, max = 150)
 	@Units(Units.PERCENT)
 	default int otherIconScale()
@@ -424,7 +440,7 @@ public interface BetterBuffsConfig extends Config
 		return 60;
 	}
 
-	@ConfigItem(keyName = "iconOpacity", name = "Icon opacity", description = "Lower it to make the text stand out", position = 58, section = look)
+	@ConfigItem(keyName = "iconOpacity", name = "Icon opacity", description = "Lower it to make the text stand out", position = 60, section = look)
 	@Range(min = 0, max = 100)
 	@Units(Units.PERCENT)
 	default int iconOpacity()
@@ -432,43 +448,43 @@ public interface BetterBuffsConfig extends Config
 		return 100;
 	}
 
-	@ConfigItem(keyName = "font", name = "Font", description = "Font of the text", position = 59, section = look)
+	@ConfigItem(keyName = "font", name = "Font", description = "Font of the text", position = 61, section = look)
 	default FontType font()
 	{
 		return FontType.SMALL;
 	}
 
-	@ConfigItem(keyName = "textPlace", name = "Text position", description = "Where the text sits", position = 60, section = look)
+	@ConfigItem(keyName = "textPlace", name = "Text position", description = "Where the text sits", position = 62, section = look)
 	default TextPlace textPlace()
 	{
 		return TextPlace.BOTTOM;
 	}
 
-	@ConfigItem(keyName = "outline", name = "Text outline", description = "A full outline instead of a shadow", position = 61, section = look)
+	@ConfigItem(keyName = "outline", name = "Text outline", description = "A full outline instead of a shadow", position = 63, section = look)
 	default boolean outline()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "ownTextColor", name = "Use my text colour", description = "Instead of the colour each plugin picks", position = 62, section = look)
+	@ConfigItem(keyName = "ownTextColor", name = "Use my text colour", description = "Instead of the colour each plugin picks", position = 64, section = look)
 	default boolean ownTextColor()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "textColor", name = "Text colour", description = "Used when the setting above is on", position = 63, section = look)
+	@ConfigItem(keyName = "textColor", name = "Text colour", description = "Used when the setting above is on", position = 65, section = look)
 	default Color textColor()
 	{
 		return Color.WHITE;
 	}
 
-	@ConfigItem(keyName = "timeFormat", name = "Time format", description = "How time left is written", position = 64, section = look)
+	@ConfigItem(keyName = "timeFormat", name = "Time format", description = "How time left is written", position = 66, section = look)
 	default TimeFormat timeFormat()
 	{
 		return TimeFormat.ORIGINAL;
 	}
 
-	@ConfigItem(keyName = "tenths", name = "Tenths of seconds", description = "For the last 10 seconds. Needs a time format of your own", position = 65, section = look)
+	@ConfigItem(keyName = "tenths", name = "Tenths of seconds", description = "For the last 10 seconds. Needs a time format of your own", position = 67, section = look)
 	default boolean tenths()
 	{
 		return false;
@@ -477,20 +493,20 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Time left", description = "Shows how much of a buff is left", position = 15, closedByDefault = true)
 	String time = "time";
 
-	@ConfigItem(keyName = "progress", name = "Show time left as", description = "SWEEP shades the box like a cooldown", position = 66, section = time)
+	@ConfigItem(keyName = "progress", name = "Show time left as", description = "SWEEP shades the box like a cooldown", position = 68, section = time)
 	default Progress progress()
 	{
 		return Progress.SWEEP;
 	}
 
-	@ConfigItem(keyName = "progressColor", name = "Colour", description = "Colour of the shade, bar or border", position = 67, section = time)
+	@ConfigItem(keyName = "progressColor", name = "Colour", description = "Colour of the shade, bar or border", position = 69, section = time)
 	@Alpha
 	default Color progressColor()
 	{
 		return new Color(0x78000000, true);
 	}
 
-	@ConfigItem(keyName = "progressFills", name = "Fill up instead", description = "Grow over time instead of shrinking", position = 68, section = time)
+	@ConfigItem(keyName = "progressFills", name = "Fill up instead", description = "Grow over time instead of shrinking", position = 70, section = time)
 	default boolean progressFills()
 	{
 		return false;
@@ -499,7 +515,7 @@ public interface BetterBuffsConfig extends Config
 	@ConfigSection(name = "Warnings", description = "When a buff is about to run out", position = 16, closedByDefault = true)
 	String warn = "warn";
 
-	@ConfigItem(keyName = "warnSeconds", name = "Warn at", description = "Seconds left. 0 turns warnings off", position = 69, section = warn)
+	@ConfigItem(keyName = "warnSeconds", name = "Warn at", description = "Seconds left. 0 turns warnings off", position = 71, section = warn)
 	@Range(min = 0, max = 600)
 	@Units(Units.SECONDS)
 	default int warnSeconds()
@@ -507,37 +523,37 @@ public interface BetterBuffsConfig extends Config
 		return 10;
 	}
 
-	@ConfigItem(keyName = "warnColor", name = "Warning colour", description = "", position = 70, section = warn)
+	@ConfigItem(keyName = "warnColor", name = "Warning colour", description = "", position = 72, section = warn)
 	default Color warnColor()
 	{
 		return new Color(0xFF6B6B);
 	}
 
-	@ConfigItem(keyName = "warnText", name = "Colour the text", description = "", position = 71, section = warn)
+	@ConfigItem(keyName = "warnText", name = "Colour the text", description = "", position = 73, section = warn)
 	default boolean warnText()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "warnBorder", name = "Colour the border", description = "", position = 72, section = warn)
+	@ConfigItem(keyName = "warnBorder", name = "Colour the border", description = "", position = 74, section = warn)
 	default boolean warnBorder()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "warnBackground", name = "Colour the background", description = "", position = 73, section = warn)
+	@ConfigItem(keyName = "warnBackground", name = "Colour the background", description = "", position = 75, section = warn)
 	default boolean warnBackground()
 	{
 		return false;
 	}
 
-	@ConfigItem(keyName = "flash", name = "Flash", description = "Fade the warning in and out", position = 74, section = warn)
+	@ConfigItem(keyName = "flash", name = "Flash", description = "Fade the warning in and out", position = 76, section = warn)
 	default boolean flash()
 	{
 		return true;
 	}
 
-	@ConfigItem(keyName = "flashMillis", name = "Flash speed", description = "Length of one flash", position = 75, section = warn)
+	@ConfigItem(keyName = "flashMillis", name = "Flash speed", description = "Length of one flash", position = 77, section = warn)
 	@Range(min = 100, max = 5000)
 	@Units(Units.MILLISECONDS)
 	default int flashMillis()
